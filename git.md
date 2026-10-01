@@ -8,71 +8,73 @@
 
 ## Setup
 
-to set up GitHub auth on a Linux machine:
+### Auth Setup
 
-generate an ssh token:
+to set up GitHub auth on a Linux machine, generate an ssh token:
 
 ```sh
-ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_<some-name-you-choose> -C "<email>"
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_<gh-username> -C "<email>"
 ```
 
-> e.g. `ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_personal -C "personal@example.com"`
+> e.g. `ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_jon42 -C "jon42@example.com"`
 
-you will be prompted for an optional passphrase. This will be required for every shell session if you choose to make one.
+you will be prompted for an optional passphrase. This will be required any time the ssh key is read from git if you choose to make one.
 
-start ssh agent and add token:
+start the ssh agent and add the token:
 
 ```sh
 eval "$(ssh-agent -s)"
-ssh-add ~/.ssh/id_ed25519_<the-name-you-chose>
+ssh-add ~/.ssh/id_ed25519_<gh-username>
 ```
 
-copy the contents of `~/.ssh/id_ed25519_<the-name-you-chose>.pub` (note the ".pub") to your clipboard.
+add the authentication key to GitHub:
 
-log into your GitHub account:
-
-- click your profile picture in the top right.
-- select settings.
-- select "SSH and GPG keys".
-- select "New SSH key".
-- give a descriptive title, set Key type to "Authentication Key", and paste the key contents into the Key field.
+- log into your GitHub account.
+- go to `https://github.com/settings/ssh/new`.
+- give a descriptive title that defines the device the key lives on, e.g. "Thinkpad laptop".
+- set the "Key type" to "Authentication Key".
+- copy the contents of `~/.ssh/id_ed25519_<gh-username>.pub` and paste it into the "Key" textbox.
 - select "Add SSH key".
-- complete verification steps.
+- if prompted, complete verification steps.
 
 create a file called `config` in the `~.ssh/` directory and add a Host like so:
 
 ```
-Host <a-hostname-you-choose>
+Host <gh-username>
     HostName github.com
     User git
-    IdentityFile ~/.ssh/id_ed25519_<the-name-you-chose>
+    IdentityFile ~/.ssh/id_ed25519_<gh-username>
     IdentitiesOnly yes
 ```
 
 add the identity to known-hosts:
 
 ```sh
-ssh -T git@<the-hostname-you-chose>
+ssh -T git@<gh-username>
 ```
 
 when prompted to continue connecting, type `yes` and enter. You should get a message saying you've successfully authenticated, but GitHub does not provide shell access.
 
+repeat these steps for each GitHub account you intend to use on this device.
+
+### Repo Setup
+
 to clone a new repo:
 
 ```sh
-git clone git@<the-hostname-you-chose>:<github-username>/<repo-name>.git
+git clone git@<your-gh-username>:<gh-repo-username>/<repo-name>.git
 ```
 
 or to update an existing repo:
 
 ```sh
-git remote set-url origin git@<the-hostname-you-chose>:<github-username>/<repo-name>.git
+git remote set-url origin git@<your-gh-username>:<gh-repo-username>/<repo-name>.git
 ```
 
 to add an upstream repo (https is fine for fetch/pull access):
 
 ```sh
-git remote add upstream https://github.com/<github-username>/<repo-name>.git
+git remote add upstream https://github.com/<gh-repo-username>/<repo-name>.git
 ```
 
 verify origin and upstream remotes are present:
@@ -101,9 +103,59 @@ finally, create a new branch directly from upstream:
 
 ```sh
 git switch -c <branch-name> upstream/main
+git pull upstream main
 ```
 
-you can now do git operations on the remote branch! Repeat this process for any additional GitHub accounts you need access to.
+### Signing Key Setup
+
+optionally set signing key for this repo:
+
+```sh
+git config --local gpg.format ssh
+git config --local user.signingkey ~/.ssh/id_ed25519_<gh-username>.pub
+git config --local commit.gpgsign true
+git config --local rebase.gpgSign true # note: "s" casing is different than above line
+```
+
+then add the signing key to github:
+
+- go to `https://github.com/settings/ssh/new`.
+- give a descriptive title that defines the device the key lives on, e.g. "Thinkpad laptop".
+- set the "Key type" to "Signing Key".
+- copy the contents of `~/.ssh/id_ed25519_<gh-username>.pub` and paste it into the "Key" textbox.
+- select "Add SSH key".
+- if prompted, complete verification steps.
+
+at this point the signing should work, but to get signing verification working locally:
+
+- create a new file:
+  ```sh
+  touch ~/.ssh/allowed_signers
+  ```
+- restrict permissions:
+  ```sh
+  chmod 600 ~/.ssh/allowed_signers
+  ```
+- note the order of the values in the `~/.ssh/id_ed25519_<gh-username>.pub` file:
+  ```
+  ssh-ed25519 AAAA... <email>
+  ```
+- paste the same values to `~/.ssh/allowed_signers` but in this order:
+  ```
+  <email> ssh-ed25519 AAAA...
+  ```
+- navigate to the repo and run:
+  ```sh
+  config --local gpg.ssh.allowedSignersFile ~/.ssh/allowed_signers
+  ```
+
+after you make a commit, run this to verify it is signed:
+
+```sh
+git log --show-signature
+```
+
+you should see a message like `Good "git" signature for <email> with ED25519 key...`.
 
 ## Basic CLI Operations
 
@@ -244,6 +296,14 @@ git commit --ammend -m "new commit message"
 
 > note: in order to edit commits older than the most recent, see details for `git rebase --interactive` wit the 'edit' option.
 
+replace the hash of the most recent commit without changing the contents of the commit (useful when you need to re-run ci tests in a repo where you don't have permissions to do so manually):
+
+```sh
+git commit --amend --no-edit
+```
+
+> note: changing git history will require pushing with `--force` or `--force-with-lease`.
+
 ### git push
 
 push to local branch:
@@ -356,13 +416,13 @@ git remote -vv
 set origin repo (should be set automatically when you clone):
 
 ```sh
-git remote set-url origin https://github.com/<github-username>/<repo-name>.git
+git remote set-url origin https://github.com/<gh-username>/<repo-name>.git
 ```
 
 set upstream repo (to pull updates from a fork):
 
 ```sh
-git remote add upstream https://github.com/<github-username>/<repo-name>.git
+git remote add upstream https://github.com/<gh-username>/<repo-name>.git
 ```
 
 ### git diff
@@ -805,10 +865,13 @@ git update-index --no-assume-unchanged <directory-or-file-path>
 
 ## Helpful Extras
 
-- never rebase commits that have already been pushed.
-- view common ancestor commit: `git merge-base branch1 branch2` (note that this might not work if certain combinations of merging, rebasing, and cherry-picking occurred).
-- never use `git push --force` as it can rewrite history. However, if it is on your own personal feature branch then it is typically okay. A safer option is `git push --force-with-lease` which will fail if it will change someone else's commits.
-- to add a local repo to GitHub (requires the gh CLI and first running `gh auth login`):
+view common ancestor commit (note that this might not work if certain combinations of merging, rebasing, and cherry-picking occurred that obfuscate the ancestor commit):
+
+```sh
+git merge-base branch1 branch2
+```
+
+to add a local repo to GitHub (requires the gh CLI and first running `gh auth login`):
 
 ```sh
 gh repo create --private --source=. --remote=origin
@@ -816,15 +879,7 @@ git push -u --all
 gh browse
 ```
 
-### Cherry Picking Strategy
-
-generally, directly cherry-picking commits from remote branches should be avoided, and a merge should be done instead. This is because cherry-picking creates a new commit hash and git is unable to tell that the two different hashes are related. This can lead to unintended behavior with no merge conflicts. Try to only cherry-pick commits from orphaned or stale branches. If you need a commit that someone else pushed to remote:
-
-- have the author create a separate branch from the base commit that their feature branch stems from: `git checkout <base-hash> && git checkout -b patch-branch`.
-- the author then cherry-picks the commit you need to the new branch: `git cherry-pick <hash>`.
-- the author pushes the branch to remote: `git add -A && commit -m "my message" && git push`.
-- the author merges the patch branch back to their feature branch (this will create an empty commit): `git switch feature-branch && git merge patch-branch`.
-- you merge in the patch branch: `git fetch origin && git merge origin/patch-branch`.
+lastly, prefer `git push --force-with-lease` over `git push --force`; `--force-with-lease` will fail if someone else pushed changes since your last pull.
 
 ## Conventional Commits
 
