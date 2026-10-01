@@ -12,7 +12,8 @@
         "statusBar.foreground": "#e7e7e7",
         "statusBarItem.hoverBackground": "#1c5a3e",
         "statusBarItem.remoteBackground": "#853dc2",
-        "statusBarItem.remoteForeground": "#e7e7e7"
+        "statusBarItem.remoteForeground": "#e7e7e7",
+        "statusBar.inactiveBackground": "#103323"
     },
     "peacock.color": "#103323"
 }
