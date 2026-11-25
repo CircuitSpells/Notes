@@ -146,7 +146,7 @@ at this point the signing should work, but to get signing verification working l
   ```
 - navigate to the repo and run:
   ```sh
-  config --local gpg.ssh.allowedSignersFile ~/.ssh/allowed_signers
+  git config --local gpg.ssh.allowedSignersFile ~/.ssh/allowed_signers
   ```
 
 after you make a commit, run this to verify it is signed:
@@ -840,6 +840,44 @@ delete files that are not under version control:
 ```sh
 git clean -fd
 ```
+
+## git reflog
+
+Every local branch and HEAD has its own reflog--a chronological, local-only log of every value that ref has pointed to. Git appends an entry whenever a ref moves: commits, `checkout`, `reset`, `rebase`, `merge`, `pull`, `cherry-pick`, amends, and branch deletion.
+
+Each entry looks like:
+
+```
+<sha> HEAD@{N}: <action>: <description>
+```
+
+HEAD@{0} is the current position, HEAD@{1} is where it was before the last move, and so on:
+
+```
+abc123456 HEAD@{0}: reset: moving to HEAD~2<br>
+def234567 HEAD@{1}: checkout: moving from branchA to branchB<br>
+...
+```
+
+get last n entries of the reflog:
+
+```sh
+git reflog -n <num>
+```
+
+get reflog for a specific branch:
+
+```sh
+git reflog show <branch>
+```
+
+#### common situations where reflog is useful
+
+- undoing a bad reset: reset --hard/--soft looks destructive but the old tip is still in the reflog until garbage collected.
+- recovering from a bad rebase or merge: if a rebase mangles history or a merge resolves conflicts wrong, git reflog on the branch shows the pre-rebase/pre-merge tip so you can jump back with `git reset --hard HEAD@{N}`.
+- recovering "deleted" commits after a force-push: if you force-push over your own work, the old commits are usually still in your local reflog (not the remote's) even though no branch points to them anymore.
+- finding a branch deleted by accident: `git branch -D` only removes the ref; the commit is still reachable via reflog, so you can do git branch recovered-name <sha> once you spot it.
+- debugging "where did my commit go" after switching branches or amending: `git reflog` shows every amend/rebase step, including the pre-amend SHA.
 
 ### git update-index
 
