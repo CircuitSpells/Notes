@@ -630,7 +630,7 @@ or, rebase all new commits on feature branch:
 git rebase -i main
 ```
 
-> note: before doing a complicated interactive rebase, consider backing up your branch first with `git branch <branch-name>-bak`.
+> note: before doing a complicated interactive rebase, consider backing up your branch first with `git branch <branch-name>.bak`.
 
 this will open an interactive session to replay the previous N commits, allowing you to make modifications by replacing "pick" with other keywords:
 
@@ -665,9 +665,8 @@ git rebase -i main
 then:
 
 - leave oldest commit as "pick"
-- change all others to "squash"
+- change all others to "fixup"
 - save and close the file
-- you will be prompted to edit the commit message. Optionally do so and then save and close the file.
 
 ### git reset
 
@@ -681,25 +680,15 @@ undo and delete the last N commits:
 
 ```sh
 git reset --hard HEAD~<N>
+# e.g. git reset --hard HEAD~1
 ```
 
-> where N is the number of commits, e.g.:
->
-> ```sh
-> git reset --hard HEAD~1
-> ```
-
-undo the last N commits, but keep the changes from the undone commits in the staging area (use this if you accidentally commit to main):
+undo the last N commits, but keep the changes from the undone commits in the staging area (tip: use this if you accidentally commit to main):
 
 ```sh
 git reset --soft HEAD~<N>
+# e.g. git reset --soft HEAD~1
 ```
-
-> where N is the number of commits, e.g.:
->
-> ```sh
-> git reset --soft HEAD~1
-> ```
 
 ### git revert
 
