@@ -334,16 +334,16 @@ git pull <remote-name> <branch-name>
 # git pull upstream main
 ```
 
-rebase local commits on top of pull (instead of creating a merge commit, allows for cleaner git history):
+rebase local commits on top of pull from main (instead of creating a merge commit):
 
 ```sh
-git pull --rebase
+git pull --rebase <remote-name> <main-branch>
 ```
 
-auto stash local changes, then reapply them after the rebase (merge conflicts will need to be resolved manually):
+auto stash local changes, then reapply them after the rebase:
 
 ```sh
-git pull --rebase --autostash
+git pull --rebase --autostash <remote-name> <main-branch>
 ```
 
 set the above as the default behavior globally:
@@ -577,26 +577,44 @@ git merge branchB --no-edit
 
 ### git rebase
 
-rebase a feature branch onto main:
+update a feature branch: replay its commits on top of main without changing main itself:
 
 ```sh
-git switch main && git pull
-
-git switch <feature-branch>
-git rebase main
-# or, alternatively:
-# git rebase main <feature-branch>
-
-# then move main's pointer forward to match the feature commit:
-git switch main
-git merge <feature-branch>
+git rebase <main-branch> <feature-branch>
 ```
 
-if there are conflicts, you can abort with:
+equivalent to the above but pull main first:
+
+```sh
+git switch <feature-branch>
+git pull --rebase upstream main
+```
+
+if there are merge conflicts, you can either fix the conflicts and continue, or abort to return to the state just before the rebase.
+
+continue:
+
+```sh
+git rebase --continue
+```
+
+abort:
 
 ```sh
 git rebase --abort
 ```
+
+say branch B branches from branch A on commit abc123abcd, then new commits are added to branch B. Branch A then makes changes and rebases, thus changing the commit SHA that branch B had branched from. To re-sync branch B so that branch A's commits are accurately reflected in branch B's git history:
+
+```sh
+git rebase --onto <base-branch> <old-commit> <new-branch>
+# e.g. git rebase --onto A abc123abcd B
+```
+
+the `<old-commit>` argument is exclusive, so a range from one commit after `<old-commit>` to `<new-branch>` (aka the HEAD of `<new-branch>`) is taken and replayed on `<base-branch>`. This does not change the `<base-branch>` branch itself, only the `<new-branch>`.
+
+fun fact: `git rebase <main-branch> <feature-branch>` is a shorthand for `git rebase --onto <main-branch> <main-branch> <feature-branch>`.
+
 
 #### Interactive Rebase
 
