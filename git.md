@@ -615,6 +615,8 @@ abort:
 git rebase --abort
 ```
 
+#### Branch Stacking
+
 say you have 3 stacked branches that each add one commit: A -> B -> C. Then, branch A is updated and its changes are collapsed to a single commit. To update branches B and C:
 
 ```sh
@@ -629,7 +631,7 @@ the full `--onto` formula is:
 
 ```sh
 git rebase --onto <base-branch> <old-commit> <new-branch>
-# e.g. git rebase --onto A abc123abcd B
+# e.g. git rebase --onto A abc1234 B
 ```
 
 the `<old-commit>` argument is exclusive, so a range from one commit after `<old-commit>` to `<new-branch>` (aka the HEAD of `<new-branch>`) is taken and replayed on `<base-branch>`. This does not change the `<base-branch>` branch itself, only the `<new-branch>`.
