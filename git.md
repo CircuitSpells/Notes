@@ -604,7 +604,17 @@ abort:
 git rebase --abort
 ```
 
-say branch B branches from branch A on commit abc123abcd, then new commits are added to branch B. Branch A then makes changes and rebases, thus changing the commit SHA that branch B had branched from. To re-sync branch B so that branch A's commits are accurately reflected in branch B's git history:
+say you have 3 stacked branches that each add one commit: A -> B -> C. Then, branch A is updated and its changes are collapsed to a single commit. To update branches B and C:
+
+```sh
+git switch B
+git rebase HEAD~2 --onto A
+
+git switch C
+git rebase HEAD~1 --onto B
+```
+
+The full `--onto` formula is:
 
 ```sh
 git rebase --onto <base-branch> <old-commit> <new-branch>
