@@ -95,6 +95,7 @@ optionally set default git behavior:
 ```sh
 git config --global pull.rebase true
 git config --global rebase.autoStash true
+git config --global rebase.updateRefs true
 git config --global push.autoSetupRemote true
 git config --global checkout.guess false
 ```
@@ -614,7 +615,7 @@ git switch C
 git rebase HEAD~1 --onto B
 ```
 
-The full `--onto` formula is:
+the full `--onto` formula is:
 
 ```sh
 git rebase --onto <base-branch> <old-commit> <new-branch>
@@ -625,6 +626,31 @@ the `<old-commit>` argument is exclusive, so a range from one commit after `<old
 
 fun fact: `git rebase <main-branch> <feature-branch>` is a shorthand for `git rebase --onto <main-branch> <main-branch> <feature-branch>`.
 
+use `--update-refs` to update the stacked branch references all at once, e.g. rebase A, B, and C onto main:
+
+```sh
+git switch C
+git fetch upstream
+git rebase upstream/main --update-refs
+```
+
+this updates branches A and B as well to point to their respective new commit hashes.
+
+if branch A needs to update, we can use `--update-refs` to update all stacked branches at once:
+
+```sh
+# checkout the "top" branch in the stack
+git switch C
+git rebase A --update-refs
+```
+
+`--update-refs` also works with an interactive rebase, so if you make a typo update commit in branch C, you can interactive rebase with `--update-refs`, move the typo update commit up and squash/fixup with the branch A commit, and branches B and C will update as well.
+
+to make `--update-refs` on by default:
+
+```sh
+git config --global rebase.updateRefs true
+```
 
 #### Interactive Rebase
 
