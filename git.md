@@ -392,10 +392,20 @@ delete local branch that has been pushed to remote:
 git branch -d <branch-name>
 ```
 
-see which local branches are tracking a remote branch:
+commands to see/modify upstream tracking branches:
 
 ```sh
+# see all branches and which remote branches each is tracking (if any)
 git branch -vv
+
+# see the current branch's upstream branch:
+git rev-parse --abbrev-ref @{u}
+
+# unset the current branch's tracking branch:
+git branch --unset-upstream
+
+# set the current branch's tracking branch:
+git branch --set-upstream-to=<remote>/<branch>
 ```
 
 see which branches contain a specific commit:
