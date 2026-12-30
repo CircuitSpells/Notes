@@ -98,6 +98,7 @@ git config --global rebase.autoStash true
 git config --global rebase.updateRefs true
 git config --global push.autoSetupRemote true
 git config --global checkout.guess false
+git config --global init.defaultBranch main
 ```
 
 finally, create a new branch directly from upstream:
@@ -162,10 +163,16 @@ you should see a message like `Good "git" signature for <email> with ED25519 key
 
 ### git init
 
-start a new local repo:
+create a new repo:
 
 ```sh
 git init
+```
+
+create a new repo with no HEAD checkout, no index, and no files--only refs and objects (this is what services like GitHub do):
+
+```sh
+git init --bare --initial-branch=main
 ```
 
 ### git switch
@@ -588,7 +595,7 @@ git merge branchB --no-edit
 
 ### git rebase
 
-update a feature branch: replay its commits on top of main without changing main itself:
+update a feature branch: replay its commits on top of main (without changing main itself):
 
 ```sh
 git rebase <main-branch> <feature-branch>
@@ -634,29 +641,30 @@ git rebase --onto <base-branch> <old-commit> <new-branch>
 # e.g. git rebase --onto A abc1234 B
 ```
 
-the `<old-commit>` argument is exclusive, so a range from one commit after `<old-commit>` to `<new-branch>` (aka the HEAD of `<new-branch>`) is taken and replayed on `<base-branch>`. This does not change the `<base-branch>` branch itself, only the `<new-branch>`.
+> `<old-commit>` is exclusive; a range from one commit _after_ `<old-commit>` to the HEAD of `<new-branch>` is taken and replayed on `<base-branch>`. Only `<new-branch>` itself is changed.
 
-fun fact: `git rebase <main-branch> <feature-branch>` is a shorthand for `git rebase --onto <main-branch> <main-branch> <feature-branch>`.
+> fun fact: `git rebase <main-branch> <feature-branch>` is a shorthand for `git rebase --onto <main-branch> <main-branch> <feature-branch>`.
 
 use `--update-refs` to update the stacked branch references all at once, e.g. rebase A, B, and C onto main:
 
 ```sh
+# switch to the tip stacked branch:
 git switch C
 git fetch upstream
+# this updates branches A and B as well to point to their respective new commit hashes:
 git rebase upstream/main --update-refs
 ```
 
-this updates branches A and B as well to point to their respective new commit hashes.
-
-if branch A needs to update, we can use `--update-refs` to update all stacked branches at once:
+if branch A adds a _new commit_, we can use `--update-refs` to update all stacked branches at once:
 
 ```sh
-# checkout the "top" branch in the stack
+# switch to the tip stacked branch:
 git switch C
+# this also updates branch B:
 git rebase A --update-refs
 ```
 
-`--update-refs` also works with an interactive rebase, so if you make a typo update commit in branch C, you can interactive rebase with `--update-refs`, move the typo update commit up and squash/fixup with the branch A commit, and branches B and C will update as well.
+> note: if branch A performs a rebase that modifies the commit hash that B and C rely on, branches B and C will require the traditional `git rebase --onto` method above.
 
 to make `--update-refs` on by default:
 
@@ -924,6 +932,12 @@ get reflog for a specific branch:
 
 ```sh
 git reflog show <branch>
+```
+
+reflog allows you to see the commit hash needed to return to a previous state, such as after a rebase. Say you ran an interactive rebase that went wrong--you can use the reflog to see where it began (the message will contain `rebase (start)`), then return to the commit _one before_ the start of the rebase using `git reset`:
+
+```sh
+git reset --hard <commit-hash>
 ```
 
 #### common situations where reflog is useful
